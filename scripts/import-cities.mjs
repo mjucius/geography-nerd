@@ -8,16 +8,15 @@
  *
  * Usage: npm run import-cities [-- output-file]
  *
- * After running, also run `npm run generate:local-cities` to rebuild the
- * bundled web/src/data/cities.json that ships with the app (run `npm run fetch:sitelinks` first for new cities).
+ * After running, run `npm run fetch:sitelinks` for the new cities, then `npm run generate:local-cities`
+ * to rebuild the bundled web/src/data/cities.json that ships with the app.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import https from 'node:https';
-import zlib from 'node:zlib';
 import { execSync } from 'node:child_process';
 import { formatCitiesSql } from './cities-sql.mjs';
+import { downloadFile, readZipEntry } from './geonames-zip.mjs';
 
 const GEONAMES_URL = 'https://download.geonames.org/export/dump/cities1000.zip';
 // Optional first argument: where to write the SQL (default: the file the generator reads).
@@ -57,100 +56,20 @@ function getRegion(countryCode) {
   return COUNTRY_REGION_MAP[countryCode] || 'Asia';
 }
 
-function downloadFile(url, dest) {
-  return new Promise((resolve, reject) => {
-    console.log(`Downloading ${url}...`);
-
-    https.get(url, (response) => {
-      const file = fs.createWriteStream(dest);
-      response.pipe(file);
-
-      file.on('finish', () => {
-        file.close();
-        console.log(`Downloaded to ${dest}`);
-        resolve();
-      });
-
-      file.on('error', (err) => {
-        fs.unlink(dest, () => {});
-        reject(err);
-      });
-    }).on('error', reject);
-  });
-}
-
 function extractZipFile(zipPath) {
-  return new Promise((resolve, reject) => {
-    console.log(`Extracting ${zipPath}...`);
-
+  console.log(`Extracting ${zipPath}...`);
+  try {
+    execSync(`unzip -o "${zipPath}" "${DATA_FILE}" -d .`, { stdio: 'pipe' });
+  } catch {
+    // unzip is missing or failed; drop anything it left half-written and read the ZIP here instead
+    fs.rmSync(DATA_FILE, { force: true });
     try {
-      try {
-        execSync(`unzip -o "${zipPath}" "${DATA_FILE}" -d .`, { stdio: 'pipe' });
-        console.log(`Extracted ${DATA_FILE} from ZIP`);
-        resolve();
-        return;
-      } catch {
-        // unzip not available; fall through to manual extraction
-      }
-
-      const buffer = fs.readFileSync(zipPath);
-      extractFromBuffer(buffer);
-      resolve();
+      fs.writeFileSync(DATA_FILE, readZipEntry(fs.readFileSync(zipPath), DATA_FILE));
     } catch (err) {
-      reject(err);
+      throw new Error(`Could not extract ${zipPath} (${err.message}). Delete it and run again to download a new copy.`, { cause: err });
     }
-  });
-}
-
-function extractFromBuffer(buffer) {
-  const signature = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
-  let offset = 0;
-
-  while (offset < buffer.length) {
-    offset = buffer.indexOf(signature, offset);
-    if (offset === -1) break;
-
-    if (offset + 30 > buffer.length) break;
-
-    const filenameLength = buffer.readUInt16LE(offset + 26);
-    const extraLength = buffer.readUInt16LE(offset + 28);
-    const headerSize = 30 + filenameLength + extraLength;
-
-    if (offset + headerSize > buffer.length) break;
-
-    const filename = buffer.toString('utf8', offset + 30, offset + 30 + filenameLength);
-
-    if (filename === 'cities1000.txt' || filename.endsWith('cities1000.txt')) {
-      const compressedSize = buffer.readUInt32LE(offset + 18);
-      const uncompressedSize = buffer.readUInt32LE(offset + 22);
-      const compressionMethod = buffer.readUInt16LE(offset + 8);
-
-      const fileDataStart = offset + headerSize;
-      const fileDataEnd = fileDataStart + compressedSize;
-
-      if (fileDataEnd > buffer.length) break;
-
-      let fileData = buffer.slice(fileDataStart, fileDataEnd);
-
-      if (compressionMethod === 8) {
-        fileData = zlib.inflateSync(fileData);
-      } else if (compressionMethod !== 0) {
-        throw new Error(`Unsupported compression method: ${compressionMethod}`);
-      }
-
-      if (fileData.length !== uncompressedSize) {
-        console.warn(`Warning: Decompressed size mismatch. Expected ${uncompressedSize}, got ${fileData.length}`);
-      }
-
-      fs.writeFileSync(DATA_FILE, fileData);
-      console.log(`Successfully extracted ${DATA_FILE}`);
-      return;
-    }
-
-    offset += 1;
   }
-
-  throw new Error('Could not find cities1000.txt in ZIP file');
+  console.log(`Extracted ${DATA_FILE} from ZIP`);
 }
 
 function parseGeoNamesFile(filePath) {
@@ -232,10 +151,12 @@ async function main() {
   try {
     if (!fs.existsSync(DATA_FILE)) {
       if (!fs.existsSync(ZIP_FILE)) {
+        console.log(`Downloading ${GEONAMES_URL}...`);
         await downloadFile(GEONAMES_URL, ZIP_FILE);
+        console.log(`Downloaded to ${ZIP_FILE}`);
       }
 
-      await extractZipFile(ZIP_FILE);
+      extractZipFile(ZIP_FILE);
 
       try {
         fs.unlinkSync(ZIP_FILE);
@@ -264,8 +185,9 @@ async function main() {
     }
 
     console.log('\n--- NEXT STEPS ---');
-    console.log('Run `npm run generate:local-cities` to rebuild the bundled');
-    console.log('web/src/data/cities.json from the new SQL.');
+    console.log('1. Run `npm run fetch:sitelinks` to look up the new cities on Wikidata.');
+    console.log('2. Run `npm run generate:local-cities` to rebuild the bundled');
+    console.log('   web/src/data/cities.json from the new SQL.');
   } catch (error) {
     console.error('Error:', error.message);
     process.exit(1);
