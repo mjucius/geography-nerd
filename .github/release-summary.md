@@ -1,6 +1,8 @@
-## Dependencies
+## Gameplay
 
-- Fraunces and Inter font packages 5.3.2 (#62).
-- Dev toolchain updates: vite 8.4.4, eslint 10.17.0, typescript-eslint 8.76.0, jsdom 31.3.0, postcss 8.5.35 and @types/react 19.3.4 (#62).
+- The quiz can be played start to finish by keyboard: each new question, the Next Question button and the results screen take focus in turn (#66).
+- Curitiba, Krasnodar and Osasco no longer appear in the easy levels. Their Wikipedia language counts overstated how well known they are (#64).
 
-No gameplay or UI changes.
+## Maintenance
+
+- `npm run import-cities` works without `unzip`, stops on failed downloads and lists all the next steps (#65). No city data was refreshed.
