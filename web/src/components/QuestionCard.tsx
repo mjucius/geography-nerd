@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useLayoutEffect, useId, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Question, UserAnswer, DifficultyLevel } from '../types';
 import { MapView } from './MapView';
@@ -43,11 +43,12 @@ export function QuestionCard({
 
   // The control that was just pressed is removed or disabled at each step, which would drop
   // keyboard focus. Send it to the new question, then to the button that continues the quiz.
-  useEffect(() => {
+  // Layout effects, so there is no moment on screen without focus.
+  useLayoutEffect(() => {
     questionRef.current?.focus({ preventScroll: true });
   }, [questionNumber]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const button = continueRef.current;
     if (!answered || !button) return;
 

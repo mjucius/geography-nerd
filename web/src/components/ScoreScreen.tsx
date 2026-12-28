@@ -1,5 +1,5 @@
 import type { UserAnswer, Question, DifficultyLevel } from '../types';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { MapView } from './MapView';
 import { formatOffset, getDistanceInfo } from '../services/distance';
 
@@ -89,7 +89,7 @@ export function ScoreScreen({
   const summaryRef = useRef<HTMLElement>(null);
 
   // The Complete Quiz button is gone, so send keyboard focus to the results.
-  useEffect(() => {
+  useLayoutEffect(() => {
     summaryRef.current?.focus({ preventScroll: true });
   }, []);
 
