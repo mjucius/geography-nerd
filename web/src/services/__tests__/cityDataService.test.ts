@@ -47,14 +47,19 @@ describe('LOCAL_CITIES', () => {
     (m) => `${m[1].replace(/''/g, "'")}|${m[2]}`
   );
   const excluded: Record<string, string> = JSON.parse(readFileSync(new URL('data/excluded-cities.json', root), 'utf8'));
+  const corrections: Record<string, { as: string; reason: string }> = JSON.parse(
+    readFileSync(new URL('data/familiarity-corrections.json', root), 'utf8')
+  );
   const keyOf = (c: (typeof LOCAL_CITIES)[number]) => `${c.name}|${c.country_code}`;
   const shipped = (name: string, cc: string) => LOCAL_CITIES.filter((c) => keyOf(c) === `${name}|${cc}`);
 
-  it('ships the SQL cities minus the excluded ones, with ids 1..n and the sitelink count from the data file', () => {
+  it('ships the SQL cities minus the excluded ones, with ids 1..n and the sitelink count from the data file, corrected where listed', () => {
     expect(LOCAL_CITIES).toHaveLength(sqlKeys.length - Object.keys(excluded).length);
     expect(LOCAL_CITIES.map((c) => c.id)).toEqual(LOCAL_CITIES.map((_, i) => i + 1));
     for (const c of LOCAL_CITIES) {
-      expect(c.sitelinks).toBe(sitelinks[keyOf(c)].sitelinks);
+      const own = sitelinks[keyOf(c)].sitelinks;
+      const correction = corrections[keyOf(c)];
+      expect(c.sitelinks).toBe(correction ? Math.min(own, sitelinks[correction.as].sitelinks) : own);
     }
   });
 
@@ -64,6 +69,21 @@ describe('LOCAL_CITIES', () => {
       expect(reason).toMatch(/^(duplicate of|part of) \S/);
       expect(LOCAL_CITIES.some((c) => keyOf(c) === key)).toBe(false);
     }
+  });
+
+  it('corrects only shipped cities, each with a reason, to the count of a shipped city that is not itself corrected', () => {
+    const shippedKeys = LOCAL_CITIES.map(keyOf);
+    for (const [key, { as, reason }] of Object.entries(corrections)) {
+      expect(shippedKeys).toContain(key);
+      expect(shippedKeys).toContain(as);
+      expect(corrections).not.toHaveProperty([as]);
+      expect(reason).toMatch(/\S/);
+    }
+  });
+
+  it.each(['Curitiba|BR', 'Krasnodar|RU', 'Osasco|BR'])('keeps the little-known %s out of levels 1 to 5', async (key) => {
+    expect(LOCAL_CITIES.map(keyOf)).toContain(key);
+    expect((await getCitiesByDifficulty(5)).map(keyOf)).not.toContain(key);
   });
 
   it('ships no two cities with the same Wikidata ID', () => {

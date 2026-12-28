@@ -43,7 +43,7 @@ describe('cities-import.sql format', () => {
     try {
       mkdirSync(join(tmp, 'data'));
       mkdirSync(join(tmp, 'web/src/data'), { recursive: true });
-      for (const f of ['countries.sql', 'city-sitelinks.json', 'excluded-cities.json']) cpSync(join(root, 'data', f), join(tmp, 'data', f));
+      for (const f of ['countries.sql', 'city-sitelinks.json', 'excluded-cities.json', 'familiarity-corrections.json']) cpSync(join(root, 'data', f), join(tmp, 'data', f));
       writeFileSync(join(tmp, 'data/cities-import.sql'), formatCitiesSql(rows));
       execFileSync(process.execPath, [join(root, 'scripts/generate-local-cities.mjs')], { cwd: tmp });
       expect(readFileSync(join(tmp, 'web/src/data/cities.json'), 'utf8')).toBe(readFileSync(join(root, 'web/src/data/cities.json'), 'utf8'));
