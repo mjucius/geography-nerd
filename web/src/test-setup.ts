@@ -40,6 +40,11 @@ if (typeof HTMLDialogElement !== 'undefined') {
   }
 }
 
+// jsdom has no layout, so it does not implement scrolling.
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView ??= () => {};
+}
+
 afterEach(() => {
   cleanup();
 });

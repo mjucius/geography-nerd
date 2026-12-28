@@ -1,5 +1,5 @@
 import type { UserAnswer, Question, DifficultyLevel } from '../types';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapView } from './MapView';
 import { formatOffset, getDistanceInfo } from '../services/distance';
 
@@ -86,6 +86,13 @@ export function ScoreScreen({
   difficultyLevel = 1,
   nextLevelAvailable = false,
 }: ScoreScreenProps) {
+  const summaryRef = useRef<HTMLElement>(null);
+
+  // The Complete Quiz button is gone, so send keyboard focus to the results.
+  useEffect(() => {
+    summaryRef.current?.focus({ preventScroll: true });
+  }, []);
+
   const percentage = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
 
   const getLevelName = (level: number) => {
@@ -116,7 +123,12 @@ export function ScoreScreen({
   return (
     <div className="px-3 py-4 sm:px-4 sm:py-10">
       <div className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6">
-        <section className="rounded-card border border-line bg-surface p-4 sm:p-8">
+        <section
+          ref={summaryRef}
+          tabIndex={-1}
+          aria-label={`Quiz results: ${score} out of ${totalQuestions}`}
+          className="rounded-card border border-line bg-surface p-4 sm:p-8"
+        >
           <p className="text-sm font-semibold text-ink-soft">
             Level {difficultyLevel}: {levelName}
           </p>
