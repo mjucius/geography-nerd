@@ -1,3 +1,5 @@
+import { useLayoutEffect, useId, useRef } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { Question, UserAnswer, DifficultyLevel } from '../types';
 import { MapView } from './MapView';
 import { QuestionText } from './QuestionText';
@@ -16,6 +18,11 @@ interface QuestionCardProps {
   userDifficultyLevel?: DifficultyLevel;
 }
 
+// Holding Enter on an answer must not also press the button that receives focus next.
+const ignoreHeldKey = (event: KeyboardEvent) => {
+  if (event.repeat) event.preventDefault();
+};
+
 export function QuestionCard({
   question,
   questionNumber,
@@ -28,6 +35,30 @@ export function QuestionCard({
   isLastQuestion = false,
   userDifficultyLevel = 1,
 }: QuestionCardProps) {
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const resultId = useId();
+  const answered = lastAnswer !== undefined;
+
+  // The control that was just pressed is removed or disabled at each step, which would drop
+  // keyboard focus. Send it to the new question, then to the button that continues the quiz.
+  // Layout effects, so there is no moment on screen without focus.
+  useLayoutEffect(() => {
+    questionRef.current?.focus({ preventScroll: true });
+  }, [questionNumber]);
+
+  useLayoutEffect(() => {
+    const button = continueRef.current;
+    if (!answered || !button) return;
+
+    button.focus({ preventScroll: true });
+    // Only keyboard users get scrolled; for mouse and touch the page stays where it was.
+    if (button.matches(':focus-visible')) {
+      resultRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [answered, questionNumber]);
+
   const getOptionConfig = (option: string) => {
     const configs: Record<string, { marker: string; direction: string }> = {
       North: { marker: 'N', direction: 'Top of the map' },
@@ -72,7 +103,7 @@ export function QuestionCard({
         </div>
 
         <div className="mb-5 text-center font-display text-xl font-semibold leading-relaxed text-ink sm:mb-6 sm:text-2xl">
-          <QuestionText parts={question.questionTextParts} />
+          <QuestionText ref={questionRef} parts={question.questionTextParts} />
         </div>
 
         <div className="mb-4 flex justify-center">
@@ -112,7 +143,7 @@ export function QuestionCard({
         </div>
 
         {lastAnswer && (
-          <section aria-live="polite" className="border-t border-line pt-4">
+          <section ref={resultRef} className="scroll-mt-24 scroll-mb-4 border-t border-line pt-4">
             <div className="flex items-start gap-3">
               <div
                 aria-hidden="true"
@@ -120,7 +151,7 @@ export function QuestionCard({
               >
                 {lastAnswer.isCorrect ? '✓' : '✕'}
               </div>
-              <div className="flex-1 space-y-1 text-sm text-ink-soft">
+              <div id={resultId} className="flex-1 space-y-1 text-sm text-ink-soft">
                 <h4 className="text-lg font-bold text-ink">
                   {lastAnswer.isCorrect ? 'Correct!' : 'Incorrect'}
                 </h4>
@@ -144,6 +175,9 @@ export function QuestionCard({
             {!isLastQuestion && onNext && (
               <button
                 type="button"
+                ref={continueRef}
+                aria-describedby={resultId}
+                onKeyDown={ignoreHeldKey}
                 onClick={onNext}
                 className="mt-4 min-h-12 w-full rounded-control bg-teal px-6 font-bold text-surface transition hover:bg-teal-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
               >
@@ -154,6 +188,9 @@ export function QuestionCard({
             {isLastQuestion && onSubmit && (
               <button
                 type="button"
+                ref={continueRef}
+                aria-describedby={resultId}
+                onKeyDown={ignoreHeldKey}
                 onClick={onSubmit}
                 disabled={loading}
                 className="mt-4 min-h-12 w-full rounded-control bg-teal px-6 font-bold text-surface transition hover:bg-teal-deep disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"

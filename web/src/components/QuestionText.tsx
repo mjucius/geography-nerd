@@ -1,12 +1,14 @@
+import type { Ref } from 'react';
 import type { QuestionTextPart } from '../types';
 
 interface QuestionTextProps {
   parts: QuestionTextPart[];
+  ref?: Ref<HTMLHeadingElement>;
 }
 
-export function QuestionText({ parts }: QuestionTextProps) {
+export function QuestionText({ parts, ref }: QuestionTextProps) {
   return (
-    <p className="text-balance">
+    <h2 ref={ref} tabIndex={-1} className="rounded-control text-balance">
       {parts.map((part, index) => {
         if (part.type === 'text') {
           return <span key={index}>{part.content}</span>;
@@ -18,6 +20,6 @@ export function QuestionText({ parts }: QuestionTextProps) {
           );
         }
       })}
-    </p>
+    </h2>
   );
 }

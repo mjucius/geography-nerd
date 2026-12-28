@@ -73,6 +73,13 @@ describe('ScoreScreen', () => {
     expect(container).not.toHaveTextContent('by 0 km');
   });
 
+  it('takes focus, so Tab continues to the level actions', async () => {
+    renderScreen();
+    expect(screen.getByRole('region', { name: 'Quiz results: 7 out of 10' })).toHaveFocus();
+    await userEvent.setup().tab();
+    expect(screen.getByRole('button', { name: 'Go to Level 2' })).toHaveFocus();
+  });
+
   it('offers the right level actions', async () => {
     const onStartLevel = vi.fn();
     const user = userEvent.setup();
