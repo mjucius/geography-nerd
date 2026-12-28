@@ -9,7 +9,7 @@ Geography Nerd uses city data derived from GeoNames.
 
 ## City Familiarity
 
-Each city's familiarity score is the number of Wikipedia language editions with an article on it, taken from Wikidata sitelink counts.
+Each city's familiarity score is the number of Wikipedia language editions with an article on it, taken from Wikidata sitelink counts. A few counts that overstate a city's familiarity are lowered to match a comparable city, as listed in `data/familiarity-corrections.json`.
 
 - Source: https://www.wikidata.org/
 - License: CC0 (public domain dedication)

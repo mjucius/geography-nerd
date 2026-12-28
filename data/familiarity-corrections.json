@@ -1,0 +1,5 @@
+{
+  "Curitiba|BR": { "as": "Porto Alegre|BR", "reason": "a southern Brazilian state capital of similar size; its raw count is above São Paulo's" },
+  "Krasnodar|RU": { "as": "Rostov-na-Donu|RU", "reason": "the neighbouring regional capital in southern Russia, of similar size; its raw count is above Toronto's" },
+  "Osasco|BR": { "as": "Guarulhos|BR", "reason": "another suburb of São Paulo; its raw count is above Florence's" }
+}
